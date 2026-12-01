@@ -9,7 +9,7 @@
     "install": "webpack --config webpack.config.vendor.js"
   },
   "dependencies": {
-    "@kartverket/geonorge-web-components": "^3.0.1",
+    "@kartverket/geonorge-web-components": "^4.0.14",
     "@popperjs/core": "^2.11.6",
     "chart.js": "^4.0.1",
     "font-awesome": "^4.6.3",

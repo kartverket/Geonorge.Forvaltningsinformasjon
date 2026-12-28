@@ -108,10 +108,13 @@ namespace Geonorge.Forvaltningsinformasjon.Web.Controllers.FkbData.DataContent
             [FromQuery] string layerName,
             [FromQuery] string jsonMapViewModel)
         {
-            MapViewModel mapViewModel = JsonConvert.DeserializeObject<MapViewModel>(jsonMapViewModel);
+            MapViewModel mapViewModel = MapViewModel.FromUntrustedJson(jsonMapViewModel);
 
-            mapViewModel.Services.Clear();
-            mapViewModel.AddService(_ServiceType, _dataAgeDistributionService.GetWmsUrl(), layerName);
+            // Only accept layer names that are configured for this view
+            if (!string.IsNullOrEmpty(layerName) && _applicationSettings.DataAgeDataSetToLayerMap.ContainsValue(layerName))
+            {
+                mapViewModel.AddService(_ServiceType, _dataAgeDistributionService.GetWmsUrl(), layerName);
+            }
 
             AddAdminUnitsToServices(mapViewModel);
 

@@ -17,6 +17,9 @@
     "map": "https://github.com/kartverket/map.git",
     "ol": "^7.0.0"
   },
+  "resolutions": {
+    "websocket-driver": "^0.8.3"
+  },
   "devDependencies": {
     "aspnet-webpack": "^3.0.0",
     "babel-loader": "^9.0.1",

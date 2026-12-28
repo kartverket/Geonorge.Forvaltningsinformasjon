@@ -116,7 +116,7 @@ namespace Geonorge.Forvaltningsinformasjon.Web.Controllers.FkbData.Management
             [FromQuery]Period period,
             [FromQuery]string jsonMapViewModel)
         {
-            MapViewModel mapViewModel = JsonConvert.DeserializeObject<MapViewModel>(jsonMapViewModel);
+            MapViewModel mapViewModel = MapViewModel.FromUntrustedJson(jsonMapViewModel);
             DateTime to = DateTime.UtcNow;
             DateTime from;
 
@@ -141,13 +141,15 @@ namespace Geonorge.Forvaltningsinformasjon.Web.Controllers.FkbData.Management
                 { "TIME", time }
             };
 
-            mapViewModel.Services.Clear();
-
             if (dataSetNames != null)
             {
                 foreach (string name in dataSetNames.Split(','))
                 {
-                    mapViewModel.AddService(_ServiceType, _url, _dataSetToLayerMap[name], customParameters);
+                    // Unknown data set names are ignored; only configured layers are used
+                    if (_dataSetToLayerMap.TryGetValue(name, out string layer) && !string.IsNullOrEmpty(layer))
+                    {
+                        mapViewModel.AddService(_ServiceType, _url, layer, customParameters);
+                    }
                 }
             }
 

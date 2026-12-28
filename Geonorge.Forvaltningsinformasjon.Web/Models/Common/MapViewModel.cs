@@ -4,7 +4,10 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace Geonorge.Forvaltningsinformasjon.Web.Models.Common
 {
@@ -64,6 +67,69 @@ namespace Geonorge.Forvaltningsinformasjon.Web.Models.Common
                 Zoom = zoom.ToString(nfi);
                 CoordinateSystem = boundingBox.CoordinateSystem;
             }
+        }
+
+        private static readonly Regex _CoordinateSystemPattern = new Regex(@"^EPSG:\d{1,6}\z", RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Builds a MapViewModel from untrusted client input (query string).
+        /// Only the map position (lat/lon/zoom/crs) is accepted, and each value is validated.
+        /// Services and LegendUrl are never taken from the client.
+        /// </summary>
+        public static MapViewModel FromUntrustedJson(string json)
+        {
+            MapViewModel result = new MapViewModel();
+
+            if (string.IsNullOrWhiteSpace(json) || json.Length > 2000)
+            {
+                return result;
+            }
+
+            JObject input;
+            try
+            {
+                input = JsonConvert.DeserializeObject<JObject>(json, new JsonSerializerSettings
+                {
+                    TypeNameHandling = TypeNameHandling.None,
+                    MaxDepth = 4
+                });
+            }
+            catch (JsonException)
+            {
+                return result;
+            }
+
+            if (input == null)
+            {
+                return result;
+            }
+
+            NumberFormatInfo nfi = new NumberFormatInfo { NumberDecimalSeparator = "." };
+
+            string SafeNumber(string propertyName, string fallback)
+            {
+                JToken token = input[propertyName];
+                string value = token is JValue jValue ? Convert.ToString(jValue.Value, CultureInfo.InvariantCulture) : null;
+
+                return double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double number)
+                    && !double.IsNaN(number) && !double.IsInfinity(number)
+                    ? number.ToString(nfi)
+                    : fallback;
+            }
+
+            result.Latitude = SafeNumber(nameof(Latitude), result.Latitude);
+            result.Longitude = SafeNumber(nameof(Longitude), result.Longitude);
+            result.Zoom = SafeNumber(nameof(Zoom), result.Zoom);
+
+            string crs = input[nameof(CoordinateSystem)]?.Type == JTokenType.String
+                ? input.Value<string>(nameof(CoordinateSystem))
+                : null;
+            if (crs != null && _CoordinateSystemPattern.IsMatch(crs))
+            {
+                result.CoordinateSystem = crs;
+            }
+
+            return result;
         }
 
         public void AddService(string serviceType, string url, string layer, Dictionary<string, string> customParameters = null)

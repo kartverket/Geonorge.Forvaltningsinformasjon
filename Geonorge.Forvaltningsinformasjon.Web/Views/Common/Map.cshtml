@@ -21,15 +21,15 @@ $.getScript("/dist/js/map/main.js", function () {
             {
                 <text>
                 {
-                    'Title': '@service.Title',
-                    'DistributionProtocol': '@service.ServiceType',
+                    'Title': @Json.Serialize(service.Title),
+                    'DistributionProtocol': @Json.Serialize(service.ServiceType),
                     @if (service.ServiceType == "OGC:WMS")
                     {
-                        @:'GetCapabilitiesUrl': '@service.Url',
+                        @:'GetCapabilitiesUrl': @Json.Serialize(service.Url),
                     }
                     else if (service.ServiceType == "GEOJSON")
                     {
-                        @:'url': '@service.Url',
+                        @:'url': @Json.Serialize(service.Url),
                     }
                     @if (service.CustomParameters != null)
                     {
@@ -38,7 +38,7 @@ $.getScript("/dist/js/map/main.js", function () {
                         {
                             @foreach (KeyValuePair<string,string> customParam in service.CustomParameters)
                             {
-                            @:'@customParam.Key': `@Html.Raw(customParam.Value)`,
+                            @:@Json.Serialize(customParam.Key): @Json.Serialize(customParam.Value),
                             }
                         },
                         </text>
@@ -47,24 +47,24 @@ $.getScript("/dist/js/map/main.js", function () {
                         [
                             @foreach (string layer in service.Layers)
                             {
-                                @:'@layer',
+                                @:@Json.Serialize(layer),
                             }
                         ]
                 },
                 </text>
             }
         ];
-        params.zoom = @Model.Zoom;
-        params.lat = @Model.Latitude;
-        params.lon = @Model.Longitude;
-        params.crs = '@Model.CoordinateSystem';
+        params.zoom = Number(@Json.Serialize(Model.Zoom));
+        params.lat = Number(@Json.Serialize(Model.Latitude));
+        params.lon = Number(@Json.Serialize(Model.Longitude));
+        params.crs = @Json.Serialize(Model.CoordinateSystem);
 
         main.map(params, document.getElementById('root'));
 
         @if (!string.IsNullOrWhiteSpace(Model.LegendUrl))
         {
             <text>
-                main.legend(`@Html.Raw(Model.LegendUrl)`, legend);
+                main.legend(@Json.Serialize(Model.LegendUrl), legend);
             </text>
         }
     });
